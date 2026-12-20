@@ -308,6 +308,21 @@ test("invalid controller messages are rejected without crashing", async (t) => {
   assert.ok(health.stats.rejected >= 1);
 });
 
+test("host messages share the connection's input budget", async (t) => {
+  const oldLimit = LIMITS.maxInputHz;
+  LIMITS.maxInputHz = 2;
+  t.after(() => { LIMITS.maxInputHz = oldLimit; });
+  const server = await startServer();
+  t.after(() => server.close());
+  const host = connect(server.url);
+  await host.opened;
+  host.send({ type: "hello", role: "host" });
+  host.send({ type: "ping" });
+  host.send({ type: "ping" });
+  assert.equal((await host.waitFor("pong")).type, "pong");
+  assert.equal((await host.waitFor("error")).code, "rate_limited");
+});
+
 test("static files, health endpoint and traversal guard", async (t) => {
   const server = await startServer({ port: 0, commentary: createCommentary({ apiKey: undefined }) });
   t.after(() => server.close());
@@ -316,8 +331,16 @@ test("static files, health endpoint and traversal guard", async (t) => {
   assert.match(await home.text(), /Motion rally/);
   const controller = await fetch(`${server.url}/controller`);
   assert.equal(controller.status, 200);
+  assert.equal(controller.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(controller.headers.get("x-frame-options"), "DENY");
+  assert.equal(controller.headers.get("referrer-policy"), "no-referrer");
+  const health = await fetch(`${server.url}/healthz`);
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
   const missing = await fetch(`${server.url}/nope`);
   assert.equal(missing.status, 404);
+  const malformed = await fetch(`${server.url}/notes%`);
+  assert.equal(malformed.status, 400);
   const traversal = await fetch(`${server.url}/..%2Fserver%2Fgame.mjs`);
   assert.ok([403, 404].includes(traversal.status));
 });

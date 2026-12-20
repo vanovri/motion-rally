@@ -2,7 +2,7 @@
 import { createServer as createHttpServer } from "node:http";
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile, stat } from "node:fs/promises";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { Match, TICK_HZ } from "./game.mjs";
@@ -133,12 +133,21 @@ function jsonResponse(response, status, body) {
     "content-type": "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(data),
     "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
   });
   response.end(data);
 }
 
-async function serveStatic(request, response, url) {
-  let pathname = decodeURIComponent(url.pathname);
+function requestPath(target) {
+  if (typeof target !== "string" || !target.startsWith("/") || target.startsWith("//")) return null;
+  try {
+    return decodeURIComponent(new URL(target, "http://localhost").pathname);
+  } catch {
+    return null;
+  }
+}
+
+async function serveStatic(request, response, pathname) {
   if (pathname === "/") pathname = "/index.html";
   if (pathname === "/controller") pathname = "/controller.html";
   if (pathname === "/favicon.ico") {
@@ -147,7 +156,7 @@ async function serveStatic(request, response, url) {
     return;
   }
   const target = normalize(join(PUBLIC_DIR, pathname));
-  if (!target.startsWith(PUBLIC_DIR)) {
+  if (target !== PUBLIC_DIR && !target.startsWith(PUBLIC_DIR + sep)) {
     jsonResponse(response, 403, { error: "forbidden" });
     return;
   }
@@ -159,6 +168,9 @@ async function serveStatic(request, response, url) {
       "content-type": CONTENT_TYPES[extname(target)] ?? "application/octet-stream",
       "content-length": data.length,
       "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "no-referrer",
     });
     response.end(request.method === "HEAD" ? undefined : data);
   } catch {
@@ -181,12 +193,16 @@ export async function startServer({ port = 0, host = "127.0.0.1", commentary = n
   };
 
   const httpServer = createHttpServer((request, response) => {
-    const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
+    const pathname = requestPath(request.url);
+    if (pathname === null) {
+      jsonResponse(response, 400, { error: "bad_request_target" });
+      return;
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       jsonResponse(response, 405, { error: "method_not_allowed" });
       return;
     }
-    if (url.pathname === "/healthz") {
+    if (pathname === "/healthz") {
       jsonResponse(response, 200, {
         ok: true,
         uptimeSeconds: Math.round((Date.now() - stats.startedAt) / 1000),
@@ -201,13 +217,12 @@ export async function startServer({ port = 0, host = "127.0.0.1", commentary = n
       });
       return;
     }
-    serveStatic(request, response, url).catch(() => jsonResponse(response, 500, { error: "server_error" }));
+    serveStatic(request, response, pathname).catch(() => jsonResponse(response, 500, { error: "server_error" }));
   });
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: LIMITS.maxMessageBytes });
   httpServer.on("upgrade", (request, socket, head) => {
-    const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
-    if (url.pathname !== "/ws") {
+    if (requestPath(request.url) !== "/ws") {
       socket.destroy();
       return;
     }
@@ -274,6 +289,14 @@ export async function startServer({ port = 0, host = "127.0.0.1", commentary = n
     socket.on("message", (raw) => {
       stats.messagesIn += 1;
       try {
+        const now = Date.now();
+        if (now - connection.windowStart >= 1000) {
+          connection.windowStart = now;
+          connection.windowCount = 0;
+        }
+        if (++connection.windowCount > LIMITS.maxInputHz) {
+          throw new ProtocolError("rate_limited", "input rate exceeded");
+        }
         const message = decode(raw);
         if (!connection.role) {
           const hello = validateHello(message);
@@ -303,15 +326,6 @@ export async function startServer({ port = 0, host = "127.0.0.1", commentary = n
         }
         if (connection.role === "controller") {
           if (!connection.room) throw new ProtocolError("no_room", "controller is not in a room");
-          const now = Date.now();
-          if (now - connection.windowStart >= 1000) {
-            connection.windowStart = now;
-            connection.windowCount = 0;
-          }
-          connection.windowCount += 1;
-          if (connection.windowCount > LIMITS.maxInputHz) {
-            throw new ProtocolError("rate_limited", "input rate exceeded");
-          }
           if (message.type === "calibrate") {
             connection.calibration = validateCalibrate(message);
             send(connection, { type: "calibrated", ...connection.calibration });

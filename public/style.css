@@ -4,7 +4,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;touch-action:manipulation}
 #court{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
 #court.dragging{cursor:grabbing}
 .hud{position:fixed;z-index:5;pointer-events:none}
