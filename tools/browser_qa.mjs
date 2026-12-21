@@ -1,4 +1,5 @@
 // Browser QA: real host page plus two phone controllers in touch mode.
+import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -32,6 +33,10 @@ const token = (await host.locator("#pairing-token").textContent()).trim();
 const controllers = [];
 for (const slot of [1, 2]) {
   const page = await openPage("/controller", { width: 390, height: 844 });
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
+  assert.match(viewport, /(?:^|,)\s*width=device-width(?:,|$)/);
+  assert.doesNotMatch(viewport, /user-scalable\s*=\s*no/i);
+  assert.equal(await page.locator("body").evaluate((body) => getComputedStyle(body).touchAction), "manipulation");
   await page.fill("#room-input", room);
   await page.fill("#token-input", token);
   await page.selectOption("#slot-select", String(slot));
