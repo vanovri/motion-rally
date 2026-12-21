@@ -32,7 +32,7 @@ npm start                 # prints the bridge URL, default port 8765
 
 Open the printed URL on the desktop, then `http://<lan-ip>:8765/controller` on two phones. Enter the four-digit room code and pick a slot. For motion sensors, the page must be a **secure context** (HTTPS or localhost); over plain HTTP on a LAN the controller says so and offers touch controls.
 
-`npm test` runs the 32 Node tests. `npm run qa` runs the Playwright check with two controllers and verifies the phone viewport and touch behavior. `npm run load` writes a local probe to `reports/load.json`.
+`npm test` runs the 33 Node tests. `npm run qa` runs the Playwright check with two controllers and verifies the phone viewport and touch behavior. `npm run load` writes a local probe to `reports/load.json`.
 
 ## Protocol and validation
 
@@ -75,7 +75,7 @@ Without explicit `ENABLE_TTS=1` and a key the server reports `commentary.enabled
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 32 passed |
+| `npm test` | 33 passed |
 | Deterministic replay | two runs of 600 steps produce identical snapshots |
 | Pairing | host + two controllers join; duplicate slot rejected |
 | Disconnect / stale | presence updates; host close closes the room |

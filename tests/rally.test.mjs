@@ -1,6 +1,7 @@
 // Node tests: protocol validation, deterministic physics, rooms and TTS gating.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { connect as connectSocket } from "node:net";
 import { WebSocket } from "ws";
 import { Match, COURT } from "../server/game.mjs";
 import {
@@ -343,6 +344,39 @@ test("static files, health endpoint and traversal guard", async (t) => {
   assert.equal(malformed.status, 400);
   const traversal = await fetch(`${server.url}/..%2Fserver%2Fgame.mjs`);
   assert.ok([403, 404].includes(traversal.status));
+  const sibling = await fetch(`${server.url}/..%2Fpublic-other%2Findex.html`);
+  assert.equal(sibling.status, 403);
+});
+
+function rawStatus(url, target, host, headers = "Connection: close\r\n") {
+  const { hostname, port } = new URL(url);
+  return new Promise((resolve, reject) => {
+    let answer = "";
+    const socket = connectSocket(Number(port), hostname, () => {
+      socket.write(`GET ${target} HTTP/1.1\r\nHost: ${host}\r\n${headers}\r\n`);
+    });
+    socket.setEncoding("utf8");
+    socket.setTimeout(3000, () => socket.destroy(new Error(`no answer for ${target}`)));
+    socket.on("data", (chunk) => {
+      answer += chunk;
+      if (answer.includes("\r\n\r\n")) socket.destroy();
+    });
+    socket.on("error", reject);
+    socket.on("close", () => resolve(answer.split(" ")[1] ?? "closed"));
+  });
+}
+
+test("malformed targets and host headers do not stop the server", async (t) => {
+  const server = await startServer();
+  t.after(() => server.close());
+  const upgrade = "Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n";
+  assert.equal(await rawStatus(server.url, "//", "localhost"), "400");
+  assert.equal(await rawStatus(server.url, "//localhost/index.html", "localhost"), "400");
+  assert.equal(await rawStatus(server.url, "/", "a b"), "200");
+  assert.equal(await rawStatus(server.url, "/ws", "a b", upgrade), "101");
+  assert.equal(await rawStatus(server.url, "//", "localhost", upgrade), "closed");
+  assert.equal(await rawStatus(server.url, "/other", "localhost", upgrade), "closed");
+  assert.equal((await fetch(`${server.url}/healthz`)).status, 200);
 });
 
 
