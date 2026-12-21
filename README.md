@@ -81,7 +81,7 @@ Without explicit `ENABLE_TTS=1` and a key the server reports `commentary.enabled
 | Disconnect / stale | presence updates; host close closes the room |
 | Invalid frames | NaN, strings, oversized and bad-version frames rejected without a crash |
 | TTS gating | no fetch without a key; fetch called once with a key |
-| Browser QA | host + two controllers paired; touch mode active; 4 commentary entries; 0 console errors |
+| Browser QA | host + two controllers paired; touch mode active; commentary entries shown; 0 console errors |
 | Local load probe | 92 snapshots in 6 s, gap p50 72.6 ms / p95 91.5 ms; server ticks avg 24.8 ms |
 | External assets | none; three.js served locally |
 
