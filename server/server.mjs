@@ -139,9 +139,11 @@ function jsonResponse(response, status, body) {
 }
 
 function requestPath(target) {
-  if (typeof target !== "string" || !target.startsWith("/") || target.startsWith("//")) return null;
+  if (typeof target !== "string" || !target.startsWith("/") || target.startsWith("//") || target.startsWith("/\\")) return null;
   try {
-    return decodeURIComponent(new URL(target, "http://localhost").pathname);
+    const parsed = new URL(target, "http://localhost");
+    if (parsed.origin !== "http://localhost") return null;
+    return decodeURIComponent(parsed.pathname);
   } catch {
     return null;
   }

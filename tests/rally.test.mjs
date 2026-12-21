@@ -372,9 +372,13 @@ test("malformed targets and host headers do not stop the server", async (t) => {
   const upgrade = "Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n";
   assert.equal(await rawStatus(server.url, "//", "localhost"), "400");
   assert.equal(await rawStatus(server.url, "//localhost/index.html", "localhost"), "400");
+  assert.equal(await rawStatus(server.url, "/\\evil.com/index.html", "localhost"), "400");
+  assert.equal(await rawStatus(server.url, "/\\evil.com/healthz", "localhost"), "400");
+  assert.equal(await rawStatus(server.url, "/\\localhost/index.html", "localhost"), "400");
   assert.equal(await rawStatus(server.url, "/", "a b"), "200");
   assert.equal(await rawStatus(server.url, "/ws", "a b", upgrade), "101");
   assert.equal(await rawStatus(server.url, "//", "localhost", upgrade), "closed");
+  assert.equal(await rawStatus(server.url, "/\\evil.com/ws", "localhost", upgrade), "closed");
   assert.equal(await rawStatus(server.url, "/other", "localhost", upgrade), "closed");
   assert.equal((await fetch(`${server.url}/healthz`)).status, 200);
 });
