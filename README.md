@@ -32,7 +32,7 @@ npm start                 # prints the bridge URL, default port 8765
 
 Open the printed URL on the desktop, then `http://<lan-ip>:8765/controller` on two phones. Enter the four-digit room code and pick a slot. For motion sensors, the page must be a **secure context** (HTTPS or localhost); over plain HTTP on a LAN the controller says so and offers touch controls.
 
-`npm test` runs the 21 Node tests. `npm run qa` runs the Playwright check with two controllers. `npm run load` writes a local probe to `reports/load.json`.
+`npm test` runs the 32 Node tests. `npm run qa` runs the Playwright check with two controllers and verifies the phone viewport and touch behavior. `npm run load` writes a local probe to `reports/load.json`.
 
 ## Protocol and validation
 
@@ -75,15 +75,14 @@ Without explicit `ENABLE_TTS=1` and a key the server reports `commentary.enabled
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 28 passed |
+| `npm test` | 32 passed |
 | Deterministic replay | two runs of 600 steps produce identical snapshots |
 | Pairing | host + two controllers join; duplicate slot rejected |
 | Disconnect / stale | presence updates; host close closes the room |
 | Invalid frames | NaN, strings, oversized and bad-version frames rejected without a crash |
 | TTS gating | no fetch without a key; fetch called once with a key |
-| Browser QA | host + two controllers, touch input applied, 0 console errors |
-| QA score observed | 0–5 with commentary entries; paddles at x = 0.80 / −0.60 |
-| Local load probe | 107 snapshots in 6 s, gap p50 62.6 ms / p95 70.1 ms; server ticks avg 21.2 ms |
+| Browser QA | host + two controllers paired; touch mode active; 4 commentary entries; 0 console errors |
+| Local load probe | 92 snapshots in 6 s, gap p50 72.6 ms / p95 91.5 ms; server ticks avg 24.8 ms |
 | External assets | none; three.js served locally |
 
 The load probe includes two simulated controllers on loopback and says nothing about Wi-Fi or phone sensor latency.
@@ -116,7 +115,7 @@ MIT — see [LICENSE](LICENSE).
 - The optional adapter follows the [official Generate Content TTS format](https://ai.google.dev/gemini-api/docs/generate-content/speech-generation). `GEMINI_TTS_MODEL` can select an available model. The default is `gemini-3.8-flash-tts`. API credentials use the request header, not the URL.
 - Audio receipt is surfaced honestly. Automatic audio playback is not implemented; text commentary remains the verified path.
 
-The earlier screenshot/load-probe values describe version 0.1.0. Current pairing/security regressions and local UI checks are recorded separately. No hardware sensor or external provider latency claim is made.
+These browser and load values are single-run local observations, not phone hardware, Wi-Fi, or provider performance guarantees. No hardware sensor or external provider latency claim is made.
 
 ## Visual correction in 0.2.1
 

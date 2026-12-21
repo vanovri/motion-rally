@@ -1,26 +1,26 @@
 {
-  "measuredAt": "2026-10-19T10:59:23.894Z",
+  "measuredAt": "2026-12-21T17:23:01.231Z",
   "platform": "win32 x64",
   "node": "v24.20.0",
   "durationSeconds": 6,
   "inputRateHz": 30,
   "controllers": 2,
-  "snapshotsReceived": 107,
+  "snapshotsReceived": 92,
   "snapshotGapMs": {
-    "p50": 62.6,
-    "p95": 70.1,
-    "max": 85.5
+    "p50": 72.6,
+    "p95": 91.5,
+    "max": 111.6
   },
   "server": {
-    "ticks": 324,
+    "ticks": 282,
     "tickMs": {
-      "min": 16.222,
-      "max": 54.937,
-      "avg": 21.233
+      "min": 16.294,
+      "max": 91.587,
+      "avg": 24.776
     },
-    "snapshots": 107,
-    "messagesIn": 341,
-    "messagesOut": 342,
+    "snapshots": 93,
+    "messagesIn": 299,
+    "messagesOut": 300,
     "rejected": 0,
     "rejections": {},
     "rooms": 1,
@@ -28,8 +28,8 @@
   },
   "latestState": {
     "type": "state",
-    "tick": 812,
-    "time": 6.7667,
+    "tick": 787,
+    "time": 6.5583,
     "phase": "point",
     "server": 1,
     "rally": 0,
@@ -47,13 +47,13 @@
     },
     "paddles": {
       "1": {
-        "x": 0.8871,
-        "swing": 0.0228,
+        "x": 0.8877,
+        "swing": 0.0382,
         "connected": true
       },
       "2": {
-        "x": -0.3182,
-        "swing": 0.0259,
+        "x": -0.3283,
+        "swing": 0.0426,
         "connected": true
       }
     },
@@ -63,6 +63,7 @@
       "net": 0,
       "out": 0
     },
+    "waiting": false,
     "slots": [
       {
         "slot": 1,
